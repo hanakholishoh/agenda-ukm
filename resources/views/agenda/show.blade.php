@@ -15,84 +15,84 @@
 
     <div class="detail-row">
         <strong>Kode Agenda</strong>
-        {{ $agenda['id_agenda'] }}
+        {{ $agenda->id_agenda }}
     </div>
 
     <div class="detail-row">
         <strong>Nama Kegiatan</strong>
-        {{ $agenda['nama_kegiatan'] }}
+        {{ $agenda->nama_kegiatan }}
     </div>
 
     <div class="detail-row">
         <strong>Jenis Agenda</strong>
-        {{ $agenda['jenis_agenda'] }}
+        {{ $agenda->jenisAgenda->nama_jenis ?? '-' }}
     </div>
 
     <div class="detail-row">
         <strong>Tanggal</strong>
-        {{ $agenda['tanggal'] }}
+        {{ $agenda->tanggal }}
     </div>
 
     <div class="detail-row">
         <strong>Lokasi</strong>
-        {{ $agenda['lokasi'] }}
+        {{ $agenda->lokasi }}
     </div>
 
-    @if($agenda['jenis_agenda'] === 'Workshop')
+    @if(($agenda->jenisAgenda->nama_jenis ?? '') === 'Workshop')
 
         <div class="detail-row">
             <strong>Materi Workshop</strong>
-            {{ $agenda['materi'] }}
+            {{ $agenda->materi ?? '-' }}
         </div>
 
         <div class="detail-row">
             <strong>Pemateri</strong>
-            {{ $agenda['pemateri'] }}
+            {{ $agenda->pemateri ?? '-' }}
         </div>
 
-    @elseif($agenda['jenis_agenda'] === 'Pameran Karya')
+    @elseif(($agenda->jenisAgenda->nama_jenis ?? '') === 'Pameran Karya')
 
         <div class="detail-row">
             <strong>Tema Pameran</strong>
-            {{ $agenda['tema'] }}
+            {{ $agenda->tema ?? '-' }}
         </div>
 
         <div class="detail-row">
             <strong>Jumlah Karya</strong>
-            {{ $agenda['jumlah_karya'] }}
+            {{ $agenda->jumlah_karya ?? '-' }}
         </div>
 
-    @elseif($agenda['jenis_agenda'] === 'Kepanitiaan')
+    @elseif(($agenda->jenisAgenda->nama_jenis ?? '') === 'Kepanitiaan')
 
         <div class="detail-row">
             <strong>Divisi</strong>
-            {{ $agenda['divisi'] }}
+            {{ $agenda->divisi ?? '-' }}
         </div>
 
         <div class="detail-row">
             <strong>Pembahasan</strong>
-            {{ $agenda['pembahasan'] }}
+            {{ $agenda->pembahasan ?? '-' }}
         </div>
 
     @endif
 
     <div class="detail-row">
         <strong>Status Agenda</strong>
-        <span class="badge">{{ $agenda['status'] }}</span>
+        <span class="badge">{{ $agenda->status }}</span>
     </div>
 
-    @if($agenda['status'] === 'Dibatalkan')
+    @if($agenda->status === 'Dibatalkan')
 
         <div class="detail-row">
             <strong>Alasan Pembatalan</strong>
-            {{ $agenda['alasan_pembatalan'] }}
+            {{ $agenda->alasan_pembatalan ?? '-' }}
         </div>
 
     @endif
 
     <div style="margin-top: 25px;">
 
-        <a href="{{ route('agenda.edit', $agenda['id_agenda']) }}"
+        <a href="{{ route('agenda.edit', $agenda->id_agenda) }}"
            class="btn">
             Edit Agenda
         </a>

@@ -13,7 +13,19 @@
         Perbarui informasi agenda kegiatan UKM Kreatif.
     </p>
 
-    <form action="{{ route('agenda.update', $agenda['id_agenda']) }}"
+    {{-- Ringkasan kesalahan validasi --}}
+    @if ($errors->any())
+        <div style="background: #fce8e8; color: #b42318; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+            <strong>Data belum berhasil diperbarui.</strong>
+            <ul style="margin-bottom: 0;">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="{{ route('agenda.update', $agenda->id_agenda) }}"
           method="POST">
 
         @csrf
@@ -23,7 +35,7 @@
             <label>Kode Agenda</label>
 
             <input type="text"
-                   value="{{ $agenda['id_agenda'] }}"
+                   value="{{ $agenda->id_agenda }}"
                    disabled>
         </div>
 
@@ -32,31 +44,31 @@
 
             <input type="text"
                    name="nama_kegiatan"
-                   value="{{ old('nama_kegiatan', $agenda['nama_kegiatan']) }}"
+                   value="{{ old('nama_kegiatan', $agenda->nama_kegiatan) }}"
                    required>
+
+            @error('nama_kegiatan')
+                <small style="color: red;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="form-group">
             <label>Jenis Agenda</label>
 
-            <select name="jenis_agenda" id="jenis_agenda" required>
+            <select name="jenis_agenda_id" id="jenis_agenda" required>
+                <option value="">-- Pilih Jenis Agenda --</option>
 
-                <option value="Workshop"
-                    {{ old('jenis_agenda', $agenda['jenis_agenda']) == 'Workshop' ? 'selected' : '' }}>
-                    Workshop
-                </option>
-
-                <option value="Pameran Karya"
-                    {{ old('jenis_agenda', $agenda['jenis_agenda']) == 'Pameran Karya' ? 'selected' : '' }}>
-                    Pameran Karya
-                </option>
-
-                <option value="Kepanitiaan"
-                    {{ old('jenis_agenda', $agenda['jenis_agenda']) == 'Kepanitiaan' ? 'selected' : '' }}>
-                    Kepanitiaan
-                </option>
-
+                @foreach($jenisAgendas as $jenis)
+                    <option value="{{ $jenis->id }}"
+                        {{ old('jenis_agenda_id', $agenda->jenis_agenda_id) == $jenis->id ? 'selected' : '' }}>
+                        {{ $jenis->nama_jenis }}
+                    </option>
+                @endforeach
             </select>
+
+            @error('jenis_agenda_id')
+                <small style="color: red;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="form-group">
@@ -64,8 +76,12 @@
 
             <input type="date"
                    name="tanggal"
-                   value="{{ old('tanggal', $agenda['tanggal']) }}"
+                   value="{{ old('tanggal', $agenda->tanggal) }}"
                    required>
+
+            @error('tanggal')
+                <small style="color: red;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="form-group">
@@ -73,10 +89,15 @@
 
             <input type="text"
                    name="lokasi"
-                   value="{{ old('lokasi', $agenda['lokasi']) }}"
+                   value="{{ old('lokasi', $agenda->lokasi) }}"
                    required>
+
+            @error('lokasi')
+                <small style="color: red;">{{ $message }}</small>
+            @enderror
         </div>
 
+        <!-- FORM WORKSHOP -->
         <div id="form-workshop" style="display: none;">
 
             <h3>Informasi Workshop</h3>
@@ -86,7 +107,11 @@
 
                 <input type="text"
                        name="materi"
-                       value="{{ old('materi', $agenda['materi'] ?? '') }}">
+                       value="{{ old('materi', $agenda->materi ?? '') }}">
+
+                @error('materi')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
             <div class="form-group">
@@ -94,11 +119,16 @@
 
                 <input type="text"
                        name="pemateri"
-                       value="{{ old('pemateri', $agenda['pemateri'] ?? '') }}">
+                       value="{{ old('pemateri', $agenda->pemateri ?? '') }}">
+
+                @error('pemateri')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
         </div>
 
+        <!-- FORM PAMERAN -->
         <div id="form-pameran" style="display: none;">
 
             <h3>Informasi Pameran Karya</h3>
@@ -108,7 +138,11 @@
 
                 <input type="text"
                        name="tema"
-                       value="{{ old('tema', $agenda['tema'] ?? '') }}">
+                       value="{{ old('tema', $agenda->tema ?? '') }}">
+
+                @error('tema')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
             <div class="form-group">
@@ -117,11 +151,16 @@
                 <input type="number"
                        name="jumlah_karya"
                        min="1"
-                       value="{{ old('jumlah_karya', $agenda['jumlah_karya'] ?? '') }}">
+                       value="{{ old('jumlah_karya', $agenda->jumlah_karya ?? '') }}">
+
+                @error('jumlah_karya')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
         </div>
 
+        <!-- FORM KEPANITIAAN -->
         <div id="form-kepanitiaan" style="display: none;">
 
             <h3>Informasi Kepanitiaan</h3>
@@ -131,13 +170,21 @@
 
                 <input type="text"
                        name="divisi"
-                       value="{{ old('divisi', $agenda['divisi'] ?? '') }}">
+                       value="{{ old('divisi', $agenda->divisi ?? '') }}">
+
+                @error('divisi')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
             <div class="form-group">
                 <label>Pembahasan</label>
 
-                <textarea name="pembahasan">{{ old('pembahasan', $agenda['pembahasan'] ?? '') }}</textarea>
+                <textarea name="pembahasan">{{ old('pembahasan', $agenda->pembahasan ?? '') }}</textarea>
+
+                @error('pembahasan')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
         </div>
@@ -150,21 +197,25 @@
             <select name="status" id="status" required>
 
                 <option value="Direncanakan"
-                    {{ old('status', $agenda['status']) == 'Direncanakan' ? 'selected' : '' }}>
+                    {{ old('status', $agenda->status) == 'Direncanakan' ? 'selected' : '' }}>
                     Direncanakan
                 </option>
 
                 <option value="Selesai"
-                    {{ old('status', $agenda['status']) == 'Selesai' ? 'selected' : '' }}>
+                    {{ old('status', $agenda->status) == 'Selesai' ? 'selected' : '' }}>
                     Selesai
                 </option>
 
                 <option value="Dibatalkan"
-                    {{ old('status', $agenda['status']) == 'Dibatalkan' ? 'selected' : '' }}>
+                    {{ old('status', $agenda->status) == 'Dibatalkan' ? 'selected' : '' }}>
                     Dibatalkan
                 </option>
 
             </select>
+
+            @error('status')
+                <small style="color: red;">{{ $message }}</small>
+            @enderror
         </div>
 
         <div id="form-pembatalan" style="display: none;">
@@ -173,7 +224,11 @@
                 <label>Alasan Pembatalan</label>
 
                 <textarea name="alasan_pembatalan"
-                          placeholder="Masukkan alasan pembatalan">{{ old('alasan_pembatalan', $agenda['alasan_pembatalan'] ?? '') }}</textarea>
+                          placeholder="Masukkan alasan pembatalan">{{ old('alasan_pembatalan', $agenda->alasan_pembatalan ?? '') }}</textarea>
+
+                @error('alasan_pembatalan')
+                    <small style="color: red;">{{ $message }}</small>
+                @enderror
             </div>
 
         </div>
@@ -192,6 +247,8 @@
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+
     const jenisAgenda = document.getElementById('jenis_agenda');
     const statusAgenda = document.getElementById('status');
 
@@ -201,15 +258,17 @@
         document.getElementById('form-pameran').style.display = 'none';
         document.getElementById('form-kepanitiaan').style.display = 'none';
 
-        if (jenisAgenda.value === 'Workshop') {
+        const jenisTerpilih = jenisAgenda.options[jenisAgenda.selectedIndex]?.text;
+
+        if (jenisTerpilih === 'Workshop') {
             document.getElementById('form-workshop').style.display = 'block';
         }
 
-        if (jenisAgenda.value === 'Pameran Karya') {
+        else if (jenisTerpilih === 'Pameran Karya') {
             document.getElementById('form-pameran').style.display = 'block';
         }
 
-        if (jenisAgenda.value === 'Kepanitiaan') {
+        else if (jenisTerpilih === 'Kepanitiaan') {
             document.getElementById('form-kepanitiaan').style.display = 'block';
         }
     }
@@ -225,6 +284,8 @@
 
     tampilkanForm();
     tampilkanPembatalan();
+
+});
 </script>
 
 @endsection

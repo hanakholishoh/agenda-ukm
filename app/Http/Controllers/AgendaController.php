@@ -2,85 +2,77 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Agenda;
+use App\Models\JenisAgenda;
+use App\Http\Requests\StoreAgendaRequest;
+use App\Http\Requests\UpdateAgendaRequest;
 
 class AgendaController extends Controller
 {
     // Menampilkan halaman beranda
     public function home()
     {
-        $agendas = session()->get('agendas', []);
+        $agendas = Agenda::with('jenisAgenda')
+            ->orderBy('id_agenda', 'asc')
+            ->get();
 
         return view('agenda.beranda', compact('agendas'));
     }
 
-    // Menampilkan seluruh agenda
+    // Menampilkan seluruh agenda dengan pencarian,
+    // filter jenis agenda, dan pagination
     public function index()
     {
-        $agendas = session()->get('agendas', []);
+        $query = Agenda::with('jenisAgenda');
 
-        return view('agenda.index', compact('agendas'));
+        // Pencarian berdasarkan kode, nama kegiatan, atau lokasi
+        $query->when(request('search'), function ($query, $search) {
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('id_agenda', 'like', "%{$search}%")
+                    ->orWhere('nama_kegiatan', 'like', "%{$search}%")
+                    ->orWhere('lokasi', 'like', "%{$search}%");
+            });
+        });
+
+        // Filter berdasarkan jenis agenda
+        $query->when(request('jenis_agenda_id'), function ($query, $jenisId) {
+            $query->where('jenis_agenda_id', $jenisId);
+        });
+
+        $agendas = $query
+            ->orderBy('id_agenda', 'asc')
+            ->paginate(10)
+            ->withQueryString();
+
+        $jenisAgendas = JenisAgenda::orderBy('nama_jenis')->get();
+
+        return view('agenda.index', compact('agendas', 'jenisAgendas'));
     }
 
     // Menampilkan form tambah agenda
     public function create()
     {
-        return view('agenda.create');
+        $jenisAgendas = JenisAgenda::orderBy('nama_jenis')->get();
+
+        return view('agenda.create', compact('jenisAgendas'));
     }
 
-    // Menyimpan agenda baru
-    public function store(Request $request)
+    // Menyimpan agenda baru menggunakan Form Request
+    public function store(StoreAgendaRequest $request)
     {
-        $validated = $request->validate([
-            'id_agenda' => 'required|string|max:20',
-            'nama_kegiatan' => 'required|string|max:255',
-            'jenis_agenda' => 'required|in:Workshop,Pameran Karya,Kepanitiaan',
-            'tanggal' => 'required|date_format:Y-m-d',
-            'lokasi' => 'required|string|max:255',
-            'materi' => 'nullable|string',
-            'pemateri' => 'nullable|string',
-            'tema' => 'nullable|string',
-            'jumlah_karya' => 'nullable|integer|min:1',
-            'divisi' => 'nullable|string',
-            'pembahasan' => 'nullable|string',
-        ]);
+        $validated = $request->validated();
 
-        // Validasi berdasarkan jenis agenda
-        if ($validated['jenis_agenda'] === 'Workshop') {
-            $request->validate([
-                'materi' => 'required|string',
-                'pemateri' => 'required|string',
-            ]);
-        } elseif ($validated['jenis_agenda'] === 'Pameran Karya') {
-            $request->validate([
-                'tema' => 'required|string',
-                'jumlah_karya' => 'required|integer|min:1',
-            ]);
-        } elseif ($validated['jenis_agenda'] === 'Kepanitiaan') {
-            $request->validate([
-                'divisi' => 'required|string',
-                'pembahasan' => 'required|string',
-            ]);
-        }
+        $jenisAgenda = JenisAgenda::findOrFail(
+            $validated['jenis_agenda_id']
+        );
 
-        $agendas = session()->get('agendas', []);
-
-        // Memeriksa ID agenda duplikat
-        if (isset($agendas[$validated['id_agenda']])) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'id_agenda' => 'ID agenda sudah digunakan.'
-                ]);
-        }
+        // Menyimpan nama jenis agenda untuk kompatibilitas data lama
+        $validated['jenis_agenda'] = $jenisAgenda->nama_jenis;
 
         $validated['status'] = 'Direncanakan';
         $validated['alasan_pembatalan'] = '';
 
-        // Menyimpan agenda ke session
-        $agendas[$validated['id_agenda']] = $validated;
-
-        session()->put('agendas', $agendas);
+        Agenda::create($validated);
 
         return redirect()->route('agenda.index')
             ->with('success', 'Agenda berhasil ditambahkan.');
@@ -89,14 +81,7 @@ class AgendaController extends Controller
     // Menampilkan detail agenda
     public function show(string $kode)
     {
-        $agendas = session()->get('agendas', []);
-
-        if (!isset($agendas[$kode])) {
-            return redirect()->route('agenda.index')
-                ->with('error', 'Agenda tidak ditemukan.');
-        }
-
-        $agenda = $agendas[$kode];
+        $agenda = Agenda::with('jenisAgenda')->findOrFail($kode);
 
         return view('agenda.show', compact('agenda'));
     }
@@ -104,76 +89,33 @@ class AgendaController extends Controller
     // Menampilkan form edit agenda
     public function edit(string $kode)
     {
-        $agendas = session()->get('agendas', []);
+        $agenda = Agenda::with('jenisAgenda')->findOrFail($kode);
 
-        if (!isset($agendas[$kode])) {
-            return redirect()->route('agenda.index')
-                ->with('error', 'Agenda tidak ditemukan.');
-        }
+        $jenisAgendas = JenisAgenda::orderBy('nama_jenis')->get();
 
-        $agenda = $agendas[$kode];
-
-        return view('agenda.edit', compact('agenda'));
+        return view('agenda.edit', compact('agenda', 'jenisAgendas'));
     }
 
-    // Memperbarui agenda
-    public function update(Request $request, string $kode)
+    // Memperbarui agenda menggunakan Form Request
+    public function update(UpdateAgendaRequest $request, string $kode)
     {
-        $agendas = session()->get('agendas', []);
+        $agenda = Agenda::findOrFail($kode);
 
-        if (!isset($agendas[$kode])) {
-            return redirect()->route('agenda.index')
-                ->with('error', 'Agenda tidak ditemukan.');
-        }
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'nama_kegiatan' => 'required|string|max:255',
-            'jenis_agenda' => 'required|in:Workshop,Pameran Karya,Kepanitiaan',
-            'tanggal' => 'required|date_format:Y-m-d',
-            'lokasi' => 'required|string|max:255',
-            'materi' => 'nullable|string',
-            'pemateri' => 'nullable|string',
-            'tema' => 'nullable|string',
-            'jumlah_karya' => 'nullable|integer|min:1',
-            'divisi' => 'nullable|string',
-            'pembahasan' => 'nullable|string',
-            'status' => 'required|in:Direncanakan,Selesai,Dibatalkan',
-            'alasan_pembatalan' => 'nullable|string',
-        ]);
+        $jenisAgenda = JenisAgenda::findOrFail(
+            $validated['jenis_agenda_id']
+        );
 
-        // Validasi berdasarkan jenis agenda
-        if ($validated['jenis_agenda'] === 'Workshop') {
-            $request->validate([
-                'materi' => 'required|string',
-                'pemateri' => 'required|string',
-            ]);
-        } elseif ($validated['jenis_agenda'] === 'Pameran Karya') {
-            $request->validate([
-                'tema' => 'required|string',
-                'jumlah_karya' => 'required|integer|min:1',
-            ]);
-        } elseif ($validated['jenis_agenda'] === 'Kepanitiaan') {
-            $request->validate([
-                'divisi' => 'required|string',
-                'pembahasan' => 'required|string',
-            ]);
-        }
-
-        // Alasan pembatalan wajib jika status dibatalkan
-        if ($validated['status'] === 'Dibatalkan') {
-            $request->validate([
-                'alasan_pembatalan' => 'required|string',
-            ]);
-        } else {
+        // Alasan pembatalan dikosongkan jika status bukan Dibatalkan
+        if ($validated['status'] !== 'Dibatalkan') {
             $validated['alasan_pembatalan'] = '';
         }
 
-        $validated['id_agenda'] = $kode;
+        // Menyimpan nama jenis agenda untuk kompatibilitas data lama
+        $validated['jenis_agenda'] = $jenisAgenda->nama_jenis;
 
-        // Memperbarui data agenda
-        $agendas[$kode] = $validated;
-
-        session()->put('agendas', $agendas);
+        $agenda->update($validated);
 
         return redirect()->route('agenda.index')
             ->with('success', 'Agenda berhasil diperbarui.');
@@ -182,16 +124,9 @@ class AgendaController extends Controller
     // Menghapus agenda
     public function destroy(string $kode)
     {
-        $agendas = session()->get('agendas', []);
+        $agenda = Agenda::findOrFail($kode);
 
-        if (!isset($agendas[$kode])) {
-            return redirect()->route('agenda.index')
-                ->with('error', 'Agenda tidak ditemukan.');
-        }
-
-        unset($agendas[$kode]);
-
-        session()->put('agendas', $agendas);
+        $agenda->delete();
 
         return redirect()->route('agenda.index')
             ->with('success', 'Agenda berhasil dihapus.');

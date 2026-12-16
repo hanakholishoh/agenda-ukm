@@ -40,28 +40,28 @@
         <div style="background: #e8eff8; padding: 22px; border-radius: 10px;">
             <p>Total Agenda</p>
             <h2 style="color: #233f70; font-size: 30px;">
-                {{ count($agendas) }}
+                {{ $agendas->count() }}
             </h2>
         </div>
 
         <div style="background: #e8eff8; padding: 22px; border-radius: 10px;">
             <p>Direncanakan</p>
             <h2 style="color: #233f70; font-size: 30px;">
-                {{ collect($agendas)->where('status', 'Direncanakan')->count() }}
+                {{ $agendas->where('status', 'Direncanakan')->count() }}
             </h2>
         </div>
 
         <div style="background: #e8eff8; padding: 22px; border-radius: 10px;">
             <p>Selesai</p>
             <h2 style="color: #233f70; font-size: 30px;">
-                {{ collect($agendas)->where('status', 'Selesai')->count() }}
+                {{ $agendas->where('status', 'Selesai')->count() }}
             </h2>
         </div>
 
         <div style="background: #e8eff8; padding: 22px; border-radius: 10px;">
             <p>Dibatalkan</p>
             <h2 style="color: #233f70; font-size: 30px;">
-                {{ collect($agendas)->where('status', 'Dibatalkan')->count() }}
+                {{ $agendas->where('status', 'Dibatalkan')->count() }}
             </h2>
         </div>
 

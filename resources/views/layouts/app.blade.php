@@ -82,8 +82,16 @@
             background: #36588d;
         }
 
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #565e64;
+        }
+
         .alert {
-            padding: 12px;
+            padding: 12px 15px;
             margin-bottom: 15px;
             border-radius: 5px;
         }
@@ -91,11 +99,17 @@
         .success {
             background: #e1f3e6;
             color: #246b39;
+            border: 1px solid #b8dfc2;
         }
 
         .error {
             background: #fde8e8;
             color: #a52a2a;
+            border: 1px solid #f5c2c2;
+        }
+
+        .alert ul {
+            margin: 8px 0 0 20px;
         }
 
         footer {
@@ -122,12 +136,14 @@
 
     <main>
 
+        {{-- Notifikasi berhasil --}}
         @if(session('success'))
             <div class="alert success">
                 {{ session('success') }}
             </div>
         @endif
 
+        {{-- Notifikasi gagal --}}
         @if(session('error'))
             <div class="alert error">
                 {{ session('error') }}
